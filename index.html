@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>你像哪个历史人物</title>
+    <style>
+      :root {
+        --paper: #f6efdd;
+        --paper-deep: #efe3c8;
+        --card: #fdf8ec;
+        --ink: #2e2a24;
+        --ink-soft: #6b6252;
+        --ink-faint: #9a8f78;
+        --red: #b03a2e;
+        --red-dark: #8e2b21;
+        --gold: #b8912f;
+        --gold-light: #d9bc6a;
+        --line: #d8c9a3;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+        color: var(--ink);
+        background-color: var(--paper);
+        background-image:
+          radial-gradient(ellipse 90% 55% at 12% -5%, rgba(46,42,36,.10), transparent 60%),
+          radial-gradient(ellipse 70% 45% at 105% 30%, rgba(176,58,46,.07), transparent 60%),
+          radial-gradient(ellipse 80% 50% at 50% 115%, rgba(184,145,47,.12), transparent 60%),
+          repeating-linear-gradient(0deg, rgba(107,98,82,.025) 0 1px, transparent 1px 3px),
+          repeating-linear-gradient(90deg, rgba(107,98,82,.02) 0 1px, transparent 1px 4px);
+        min-height: 100vh;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button { font-family: inherit; cursor: pointer; min-height: 2.75rem; }
+      button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+      /* side vertical deco (desktop) */
+      .side-text {
+        position: fixed; top: 50%; transform: translateY(-50%);
+        writing-mode: vertical-rl; letter-spacing: .55em;
+        font-size: 15px; color: var(--ink-faint); user-select: none; pointer-events: none;
+        display: none;
+      }
+      .side-text.left { left: max(28px, calc(50% - 420px)); }
+      .side-text.right { right: max(28px, calc(50% - 420px)); }
+      @media (min-width: 860px) { .side-text { display: block; } }
+
+      .wrap { max-width: 480px; margin: 0 auto; padding: 28px 20px 56px; position: relative; }
+      section[hidden] { display: none !important; }
+      .screen { animation: rise .45s ease both; }
+      @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) {
+        .screen { animation: none; }
+        * { transition: none !important; }
+      }
+
+      /* ---------- cover ---------- */
+      .cover { text-align: center; padding-top: 4vh; position: relative; }
+      .cover-seal-row { display: flex; justify-content: center; align-items: flex-start; gap: 14px; margin-bottom: 10px; }
+      .seal {
+        display: inline-flex; align-items: center; justify-content: center;
+        background: var(--red); color: #fdf3e3; border-radius: 6px;
+        box-shadow: inset 0 0 0 2px rgba(253,243,227,.55), 0 2px 8px rgba(142,43,33,.35);
+        font-weight: 700; line-height: 1;
+      }
+      .seal.big { width: 54px; height: 54px; font-size: 26px; transform: rotate(-4deg); }
+      .cover-kicker { letter-spacing: .5em; text-indent: .5em; color: var(--ink-soft); font-size: 14px; margin: 6px 0 0; }
+      .cover h1 {
+        font-size: clamp(38px, 11vw, 52px); line-height: 1.25; margin: 18px 0 6px;
+        font-weight: 900; letter-spacing: .04em;
+      }
+      .cover h1 .accent { color: var(--red); }
+      .cover-sub { font-size: 17px; color: var(--ink-soft); letter-spacing: .12em; margin: 10px 0 0; }
+      .divider { display: flex; align-items: center; gap: 12px; margin: 30px auto; max-width: 320px; }
+      .divider::before, .divider::after {
+        content: ""; flex: 1; height: 1px;
+        background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      }
+      .divider .diamond { width: 9px; height: 9px; background: var(--red); transform: rotate(45deg); flex: none; }
+      .cover-figures {
+        display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px;
+        max-width: 400px; margin: 0 auto 34px; color: var(--ink-soft); font-size: 14px; letter-spacing: .08em;
+      }
+      .cover-figures span::after { content: "·"; margin-left: 10px; color: var(--gold); }
+      .cover-figures span:last-child::after { content: ""; margin: 0; }
+
+      .btn-primary {
+        display: block; width: 100%; max-width: 340px; margin: 0 auto;
+        background: linear-gradient(180deg, #bc4436, var(--red-dark));
+        color: #fdf3e3; border: 1px solid var(--gold);
+        box-shadow: inset 0 0 0 3px rgba(253,243,227,.18), 0 6px 18px rgba(142,43,33,.35);
+        font-size: 20px; font-weight: 700; letter-spacing: .35em; text-indent: .35em;
+        padding: 16px 20px; border-radius: 10px; transition: transform .15s ease, box-shadow .15s ease;
+      }
+      .btn-primary:active { transform: scale(.98); }
+      .btn-ghost {
+        display: block; width: 100%; max-width: 340px; margin: 14px auto 0;
+        background: transparent; color: var(--ink);
+        border: 1px solid var(--gold); border-radius: 10px;
+        font-size: 16px; letter-spacing: .3em; text-indent: .3em; padding: 13px 20px;
+        transition: background .15s ease;
+      }
+      .btn-ghost:active { background: rgba(184,145,47,.14); }
+      .cover-meta { margin-top: 30px; color: var(--ink-faint); font-size: 13px; letter-spacing: .15em; line-height: 1.9; }
+      .cover-unlocked { color: var(--red); font-weight: 700; }
+
+      /* ---------- quiz ---------- */
+      .quiz-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+      .back-btn {
+        background: none; border: none; color: var(--ink-soft); font-size: 15px;
+        letter-spacing: .1em; padding: 8px 10px 8px 0; min-height: 40px;
+      }
+      .back-btn:disabled { opacity: .3; cursor: default; }
+      .quiz-count { color: var(--ink-soft); font-size: 15px; letter-spacing: .2em; }
+      .quiz-count b { color: var(--red); font-size: 19px; }
+      .progress {
+        height: 8px; border-radius: 99px; background: rgba(107,98,82,.18);
+        border: 1px solid var(--line); overflow: hidden; margin-bottom: 34px;
+      }
+      .progress-fill {
+        height: 100%; width: 0; border-radius: 99px;
+        background: linear-gradient(90deg, var(--ink) 0%, #4a4234 55%, var(--red) 100%);
+        transition: width .45s ease;
+      }
+      .q-scene {
+        display: inline-block; color: var(--red); border: 1px solid rgba(176,58,46,.5);
+        border-radius: 4px; padding: 3px 12px; font-size: 14px; letter-spacing: .35em; text-indent: .1em;
+        margin-bottom: 16px; background: rgba(176,58,46,.05);
+      }
+      .q-title { font-size: clamp(23px, 6.4vw, 28px); line-height: 1.55; font-weight: 800; margin: 0 0 30px; }
+      .options { display: grid; gap: 14px; }
+      .option {
+        display: flex; align-items: center; gap: 14px; text-align: left; width: 100%;
+        background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+        padding: 16px 18px; font-size: 17px; line-height: 1.5; color: var(--ink);
+        box-shadow: 0 2px 6px rgba(46,42,36,.05);
+        transition: border-color .15s ease, background .15s ease, transform .15s ease;
+      }
+      .option:active { transform: scale(.99); }
+      .option .letter {
+        flex: none; width: 32px; height: 32px; border-radius: 5px;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: rgba(176,58,46,.1); color: var(--red); font-weight: 800; font-size: 16px;
+        border: 1px solid rgba(176,58,46,.35); transition: all .15s ease;
+      }
+      .option.selected { border-color: var(--red); background: #f9ecdc; }
+      .option.selected .letter { background: var(--red); color: #fdf3e3; }
+      .option:disabled { cursor: default; }
+
+      /* ---------- result card ---------- */
+      .result-head { text-align: center; margin-bottom: 18px; }
+      .result-head .kicker { letter-spacing: .45em; text-indent: .45em; color: var(--ink-soft); font-size: 14px; margin: 0; }
+      .card {
+        position: relative; background: var(--card);
+        border: 1px solid var(--gold); border-radius: 16px;
+        box-shadow: inset 0 0 0 5px var(--card), inset 0 0 0 6px var(--gold-light),
+                    0 14px 34px rgba(46,42,36,.16);
+        padding: 34px 26px 30px; text-align: center; overflow: hidden;
+      }
+      .card::before {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        background:
+          radial-gradient(ellipse 70% 40% at 85% 0%, rgba(46,42,36,.08), transparent 60%),
+          radial-gradient(ellipse 60% 35% at 5% 100%, rgba(176,58,46,.06), transparent 60%);
+      }
+      .card > * { position: relative; }
+      .card-era { color: var(--ink-soft); letter-spacing: .4em; text-indent: .4em; font-size: 14px; margin: 0 0 8px; }
+      .card-name { font-size: clamp(46px, 14vw, 62px); font-weight: 900; letter-spacing: .14em; text-indent: .14em; margin: 0; line-height: 1.15; }
+      .card-title { font-size: 20px; color: var(--red); font-weight: 700; letter-spacing: .5em; text-indent: .5em; margin: 10px 0 0; }
+      .match-row { margin-top: 16px; display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+      .match-label { color: var(--ink-soft); letter-spacing: .3em; font-size: 14px; }
+      .match-num { font-size: 40px; font-weight: 900; color: var(--red); line-height: 1; }
+      .match-num small { font-size: 20px; }
+      .match-bar { max-width: 260px; margin: 12px auto 0; height: 6px; border-radius: 99px; background: rgba(107,98,82,.16); overflow: hidden; }
+      .match-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--red)); border-radius: 99px; }
+
+      .motif { position: relative; height: 196px; max-width: 340px; margin: 26px auto 6px; }
+      .motif-circle {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        width: 118px; height: 118px; border-radius: 50%;
+        border: 1.5px solid var(--gold);
+        box-shadow: inset 0 0 0 5px var(--card), inset 0 0 0 6.5px var(--gold-light);
+        display: flex; align-items: center; justify-content: center;
+        background: radial-gradient(circle at 50% 38%, #fffdf4, #f3e8cd);
+      }
+      .motif-circle .glyph { font-size: 56px; font-weight: 900; color: var(--ink); line-height: 1; }
+      .motif-seal {
+        position: absolute; left: calc(50% + 34px); top: calc(50% + 30px);
+        width: 34px; height: 34px; font-size: 17px; transform: rotate(5deg); z-index: 2;
+      }
+      .tag {
+        position: absolute; font-size: 17px; font-weight: 800; letter-spacing: .18em;
+        color: var(--ink); white-space: nowrap;
+      }
+      .tag::before {
+        content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%;
+        background: var(--gold); top: 50%; transform: translateY(-50%);
+      }
+      .tag.tl { left: 0; top: 12px; padding-right: 16px; } .tag.tl::before { right: 0; }
+      .tag.tr { right: 0; top: 12px; padding-left: 16px; } .tag.tr::before { left: 0; }
+      .tag.bl { left: 0; bottom: 12px; padding-right: 16px; } .tag.bl::before { right: 0; }
+      .tag.br { right: 0; bottom: 12px; padding-left: 16px; } .tag.br::before { left: 0; }
+
+      .card-comment { font-size: 18px; line-height: 1.75; font-weight: 700; margin: 18px 4px 4px; }
+      .card-rows { text-align: left; margin-top: 22px; border-top: 1px dashed var(--line); }
+      .card-row { display: flex; gap: 14px; padding: 13px 2px; border-bottom: 1px dashed var(--line); font-size: 15.5px; line-height: 1.65; }
+      .card-row .row-label {
+        flex: none; width: 74px; color: var(--red); font-weight: 800; letter-spacing: .12em; padding-top: 1px;
+      }
+      .card-row .row-value { color: var(--ink); }
+      .card-foot { margin-top: 18px; color: var(--ink-faint); font-size: 12.5px; letter-spacing: .25em; }
+
+      .result-actions { margin-top: 26px; display: grid; gap: 12px; }
+      .result-actions .btn-primary, .result-actions .btn-ghost { max-width: none; margin: 0; }
+      .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .copy-fallback { margin-top: 16px; }
+      .copy-fallback p { color: var(--ink-soft); font-size: 14px; margin: 0 0 8px; }
+      .copy-fallback textarea {
+        width: 100%; min-height: 150px; border: 1px solid var(--line); border-radius: 10px;
+        background: var(--card); padding: 14px; font-family: inherit; font-size: 15px; line-height: 1.7; color: var(--ink);
+      }
+
+      /* ---------- gallery ---------- */
+      .gallery-head { text-align: center; margin-bottom: 8px; }
+      .gallery-head h2 { font-size: 30px; font-weight: 900; letter-spacing: .2em; text-indent: .2em; margin: 6px 0 8px; }
+      .gallery-head p { color: var(--ink-soft); letter-spacing: .15em; margin: 0; font-size: 15px; }
+      .gallery-head p b { color: var(--red); }
+      .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 26px 0; }
+      .g-cell {
+        background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+        padding: 18px 6px 14px; text-align: center; color: var(--ink);
+        box-shadow: 0 2px 6px rgba(46,42,36,.05); transition: transform .15s ease, border-color .15s ease;
+        min-height: 132px;
+      }
+      .g-cell.unlocked { border-color: var(--gold); }
+      .g-cell.unlocked:active { transform: scale(.97); }
+      .g-cell.locked { opacity: .75; cursor: default; }
+      .g-glyph {
+        width: 56px; height: 56px; margin: 0 auto 10px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 27px; font-weight: 900;
+        border: 1.5px solid var(--gold); background: radial-gradient(circle at 50% 38%, #fffdf4, #f3e8cd);
+      }
+      .g-cell.locked .g-glyph { border-color: var(--line); background: rgba(107,98,82,.08); color: var(--ink-faint); }
+      .g-name { font-size: 17px; font-weight: 800; letter-spacing: .1em; }
+      .g-cell.locked .g-name { color: var(--ink-faint); }
+      .g-title { font-size: 12.5px; color: var(--red); letter-spacing: .2em; margin-top: 4px; }
+      .g-cell.locked .g-title { color: var(--ink-faint); }
+      @media (max-width: 360px) {
+        .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+        .tag { font-size: 15px; }
+      }
+
+      .toast {
+        position: fixed; left: 50%; bottom: calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+        background: var(--ink); color: #f6efdd; padding: 12px 24px; border-radius: 99px;
+        font-size: 15px; letter-spacing: .1em; transition: all .3s ease; z-index: 50;
+        box-shadow: 0 8px 24px rgba(46,42,36,.35); max-width: 88vw; text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    </style>
+  </head>
+  <body>
+    <div class="side-text left" aria-hidden="true">江山代有才人出</div>
+    <div class="side-text right" aria-hidden="true">各领风骚数百年</div>
+
+    <main class="wrap">
+      <!-- 封面 -->
+      <section id="screen-cover" class="screen cover">
+        <div class="cover-seal-row">
+          <span class="seal big" aria-hidden="true">史</span>
+        </div>
+        <p class="cover-kicker">千 古 风 流 人 物</p>
+        <h1>你像哪个<br /><span class="accent">历史人物</span>？</h1>
+        <p class="cover-sub">千年前的人设，早就写在你性格里了</p>
+        <div class="divider" aria-hidden="true"><span class="diamond"></span></div>
+        <div class="cover-figures" id="cover-figures" aria-hidden="true"></div>
+        <button class="btn-primary" id="btn-start" type="button">开始测试</button>
+        <button class="btn-ghost" id="btn-gallery" type="button">人物图鉴</button>
+        <p class="cover-meta">
+          15 道题 · 12 位历史人物<br />
+          <span id="cover-unlocked"></span>
+          趣味测试，仅供娱乐
+        </p>
+      </section>
+
+      <!-- 答题 -->
+      <section id="screen-quiz" class="screen" hidden>
+        <div class="quiz-top">
+          <button class="back-btn" id="btn-back" type="button">← 上一题</button>
+          <div class="quiz-count">第 <b id="q-num">1</b> / 15 题</div>
+        </div>
+        <div class="progress" role="progressbar" aria-label="答题进度" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0" id="progress">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <span class="q-scene" id="q-scene"></span>
+        <h2 class="q-title" id="q-title"></h2>
+        <div class="options" id="options"></div>
+      </section>
+
+      <!-- 结果 -->
+      <section id="screen-result" class="screen" hidden>
+        <div class="result-head">
+          <p class="kicker">测 试 结 果</p>
+        </div>
+        <div id="result-card"></div>
+        <div class="result-actions">
+          <button class="btn-primary" id="btn-copy" type="button">复制结果</button>
+          <div class="btn-row">
+            <button class="btn-ghost" id="btn-retry" type="button">再测一次</button>
+            <button class="btn-ghost" id="btn-result-gallery" type="button">查看图鉴</button>
+          </div>
+        </div>
+        <div class="copy-fallback" id="copy-fallback" hidden>
+          <p>长按下方文字即可复制：</p>
+          <textarea id="copy-text" readonly></textarea>
+        </div>
+      </section>
+
+      <!-- 图鉴 -->
+      <section id="screen-gallery" class="screen" hidden>
+        <div class="gallery-head">
+          <p class="cover-kicker">人 物 图 鉴</p>
+          <h2>十二风流人物</h2>
+          <p id="gallery-count"></p>
+        </div>
+        <div class="gallery-grid" id="gallery-grid"></div>
+        <button class="btn-ghost" id="btn-gallery-back" type="button" style="max-width:none;margin:0">返回</button>
+      </section>
+
+      <!-- 图鉴详情 -->
+      <section id="screen-detail" class="screen" hidden>
+        <div class="result-head">
+          <p class="kicker">人 物 档 案</p>
+        </div>
+        <div id="detail-card"></div>
+        <div class="result-actions">
+          <button class="btn-ghost" id="btn-detail-back" type="button" style="max-width:none;margin:0">返回图鉴</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      /*DATA-START*/
+      var FIGURES = [
+        { id: "wuzetian", name: "武则天", title: "野心女王", era: "唐 · 一代女皇", glyph: "皇",
+          labels: ["杀伐果断", "野心勃勃", "掌控全局", "逆天改命"],
+          comment: "别人还在等机会，你已经在改规则了。",
+          skill: "读心术——谁在敷衍你，你一眼就看穿。",
+          job: "CEO / 创业者 / 团队大姐大",
+          roast: "气场太强，偶尔也要给别人留点说话的机会。",
+          partner: "诸葛亮", partnerNote: "一个敢想，一个会算" },
+        { id: "liqingzhao", name: "李清照", title: "才女词人", era: "宋 · 千古第一才女", glyph: "词",
+          labels: ["才情横溢", "清醒独立", "敢爱敢恨", "细腻敏感"],
+          comment: "你的人生，一半是诗，一半是清醒。",
+          skill: "把情绪写成文字，emo 都能 emo 出高级感。",
+          job: "作家 / 编辑 / 内容创作者",
+          roast: "想太多的时候，记得先吃饭，再写诗。",
+          partner: "苏轼", partnerNote: "一个写词，一个接梗" },
+        { id: "sushi", name: "苏轼", title: "豁达吃货", era: "宋 · 东坡居士", glyph: "苏",
+          labels: ["乐观豁达", "幽默风趣", "随遇而安", "热爱生活"],
+          comment: "生活虐你千百遍，你待生活如初恋——还顺手发明了一道菜。",
+          skill: "把倒霉日子过成段子，把普通食材做成名菜。",
+          job: "美食博主 / 作家 / 生活家",
+          roast: "心大是优点，但也要管住嘴和钱包。",
+          partner: "李白", partnerNote: "一个负责吃，一个负责喝" },
+        { id: "zhugeliang", name: "诸葛亮", title: "智囊军师", era: "三国 · 卧龙先生", glyph: "智",
+          labels: ["深谋远虑", "冷静克制", "运筹帷幄", "责任心强"],
+          comment: "你不是在解决问题，你是在提前消灭问题。",
+          skill: "预判了所有人的预判，计划永远有 Plan B。",
+          job: "产品经理 / 战略顾问 / 团队智囊",
+          roast: "别什么都自己扛，鞠躬尽瘁也得先睡个好觉。",
+          partner: "武则天", partnerNote: "一个敢想，一个会算" },
+        { id: "huamulan", name: "花木兰", title: "飒爽巾帼", era: "南北朝 · 代父从军", glyph: "兰",
+          labels: ["英姿飒爽", "勇敢担当", "干脆利落", "重情重义"],
+          comment: "你的人生信条：能自己上的，绝不麻烦别人。",
+          skill: "关键时刻从不掉链子，越是大事越冷静。",
+          job: "消防员 / 运动员 / 项目负责人",
+          roast: "逞强不是美德，累了就说，大家都在。",
+          partner: "岳飞", partnerNote: "并肩作战型" },
+        { id: "libai", name: "李白", title: "浪漫诗仙", era: "唐 · 诗仙", glyph: "仙",
+          labels: ["浪漫自由", "才华横溢", "不拘小节", "洒脱不羁"],
+          comment: "你的人生没有 KPI，只有诗和远方。",
+          skill: "微醺时灵感爆棚，清醒时负责后悔。",
+          job: "诗人 / 旅行博主 / 自由职业者",
+          roast: "浪漫不能当饭吃，记得看看银行卡余额。",
+          partner: "苏轼", partnerNote: "一个负责喝，一个负责吃" },
+        { id: "yangyuhuan", name: "杨玉环", title: "盛世美人", era: "唐 · 贵妃", glyph: "美",
+          labels: ["倾国倾城", "温柔甜美", "天生团宠", "柔情似水"],
+          comment: "你往那儿一站，故事就开始了。",
+          skill: "不用说话，靠氛围感就能成为全场焦点。",
+          job: "演员 / 主播 / 品牌代言人",
+          roast: "被宠是福气，但也要有自己的底气哦。",
+          partner: "王昭君", partnerNote: "盛世双姝" },
+        { id: "caocao", name: "曹操", title: "枭雄本雄", era: "三国 · 魏武帝", glyph: "雄",
+          labels: ["雄才大略", "当机立断", "识人用人", "目标明确"],
+          comment: "你认定的事，十头牛都拉不回来。",
+          skill: "一眼看穿人心，还能把对手变成队友。",
+          job: "创业者 / 投资人 / 团队领袖",
+          roast: "疑心别太重，身边人也需要被信任。",
+          partner: "诸葛亮", partnerNote: "相爱相杀型" },
+        { id: "lindaiyu", name: "林黛玉", title: "敏感才情", era: "清 · 红楼梦中人", glyph: "黛",
+          labels: ["心思细腻", "才情出众", "傲骨天成", "真情实感"],
+          comment: "你感受世界的方式，比别人细腻一百倍。",
+          skill: "一句话能听出三层意思，写起小作文来无人能敌。",
+          job: "作家 / 心理咨询师 / 艺术创作者",
+          roast: "眼泪可以流，但别忘了你也是能怼人的。",
+          partner: "李清照", partnerNote: "才女惺惺相惜" },
+        { id: "yuefei", name: "岳飞", title: "热血忠义", era: "宋 · 精忠报国", glyph: "岳",
+          labels: ["热血忠义", "坚韧不拔", "刚正不阿", "使命必达"],
+          comment: "你心里有一团火，烧不灭的那种。",
+          skill: "越是逆境越来劲，压力越大发挥越好。",
+          job: "军人 / 医生 / 公益人",
+          roast: "冲锋之前，先看看队友跟没跟上。",
+          partner: "花木兰", partnerNote: "并肩作战型" },
+        { id: "wangzhaojun", name: "王昭君", title: "温柔坚韧", era: "汉 · 出塞和亲", glyph: "昭",
+          labels: ["温柔坚韧", "顾全大局", "清醒通透", "柔中带刚"],
+          comment: "你不争不抢，却自有千钧之力。",
+          skill: "用温柔化解冲突，是天生的和平使者。",
+          job: "外交官 / HR / 调解师",
+          roast: "顾全大局之前，先顾全自己的感受。",
+          partner: "杨玉环", partnerNote: "盛世双姝" },
+        { id: "taoyuanming", name: "陶渊明", title: "归隐田园", era: "晋 · 田园诗人", glyph: "陶",
+          labels: ["淡泊名利", "向往自由", "内心丰盈", "随性自在"],
+          comment: "别人追名逐利，你只想回家种地——还种出了诗。",
+          skill: "在任何环境里，都能找到属于自己的小确幸。",
+          job: "园艺师 / 民宿主理人 / 自由撰稿人",
+          roast: "躺平可以，但别躺到连梦想都忘了。",
+          partner: "苏轼", partnerNote: "田园吃货联盟" }
+      ];
+
+      /* 每题 4 个选项；scores 为人物 id -> 分值（主 +3，副 +1） */
+      var QUESTIONS = [
+        { scene: "乱世抉择", title: "身处乱世，天下大乱，你的第一反应是？", options: [
+          { text: "揭竿而起，乱世正是出头时", scores: { caocao: 3, huamulan: 1 } },
+          { text: "找个明主辅佐，运筹帷幄", scores: { zhugeliang: 3, yuefei: 1 } },
+          { text: "回乡下种地，躲开是非", scores: { taoyuanming: 3, sushi: 1 } },
+          { text: "提剑上阵，保家卫国", scores: { huamulan: 3, yuefei: 1 } }
+        ]},
+        { scene: "朋友背叛", title: "最信任的朋友在背后捅了你一刀，你会？", options: [
+          { text: "记在心里，日后连本带利", scores: { wuzetian: 3, caocao: 1 } },
+          { text: "当面问清楚，哭一场就翻篇", scores: { lindaiyu: 3, liqingzhao: 1 } },
+          { text: "算了，人生苦短，何必计较", scores: { sushi: 3, taoyuanming: 1 } },
+          { text: "冷静分析，他为什么这么做", scores: { zhugeliang: 3, wangzhaojun: 1 } }
+        ]},
+        { scene: "心动时刻", title: "遇到很喜欢的人，你会？", options: [
+          { text: "主动出击，我的人跑不掉", scores: { wuzetian: 3, huamulan: 1 } },
+          { text: "写诗写信，含蓄地撩", scores: { liqingzhao: 3, libai: 1 } },
+          { text: "默默对他好，等他发现", scores: { wangzhaojun: 3, lindaiyu: 1 } },
+          { text: "带他吃遍全城好吃的", scores: { yangyuhuan: 3, sushi: 1 } }
+        ]},
+        { scene: "钱与名声", title: "钱和名声只能选一个，你选？", options: [
+          { text: "名声，青史留名才不枉此生", scores: { yuefei: 3, libai: 1 } },
+          { text: "钱，落袋为安最实在", scores: { caocao: 3, yangyuhuan: 1 } },
+          { text: "都不要，只想被真心对待", scores: { lindaiyu: 3, wangzhaojun: 1 } },
+          { text: "够花就行，知足常乐", scores: { wangzhaojun: 3, taoyuanming: 1 } }
+        ]},
+        { scene: "含冤莫白", title: "被人冤枉了，你会？", options: [
+          { text: "收集证据，一击翻盘", scores: { zhugeliang: 3, caocao: 1 } },
+          { text: "气到写长文控诉", scores: { liqingzhao: 3, lindaiyu: 1 } },
+          { text: "清者自清，懒得解释", scores: { taoyuanming: 3, sushi: 1 } },
+          { text: "当场对峙，谁怕谁", scores: { huamulan: 3, yuefei: 1 } }
+        ]},
+        { scene: "理想生活", title: "你向往的生活是？", options: [
+          { text: "采菊东篱下，悠然见南山", scores: { taoyuanming: 3, lindaiyu: 1 } },
+          { text: "封侯拜相，万人之上", scores: { wuzetian: 3, caocao: 1 } },
+          { text: "有酒有诗有朋友，浪迹天涯", scores: { libai: 3, sushi: 1 } },
+          { text: "锦衣玉食，被宠成小公主", scores: { yangyuhuan: 3, lindaiyu: 1 } }
+        ]},
+        { scene: "做事风格", title: "你做事的风格是？", options: [
+          { text: "谋定而后动，步步为营", scores: { zhugeliang: 3, caocao: 1 } },
+          { text: "说干就干，干了再说", scores: { huamulan: 3, libai: 1 } },
+          { text: "随心所欲，灵感来了挡不住", scores: { libai: 3, liqingzhao: 1 } },
+          { text: "慢工出细活，细节控", scores: { lindaiyu: 3, wangzhaojun: 1 } }
+        ]},
+        { scene: "饭局酒局", title: "饭局上，你是哪种人？", options: [
+          { text: "千杯不醉，还能把全场气氛炒热", scores: { libai: 3, sushi: 1 } },
+          { text: "不怎么喝酒，但吃得最香", scores: { sushi: 3, yangyuhuan: 1 } },
+          { text: "安安静静当倾听者", scores: { wangzhaojun: 3, taoyuanming: 1 } },
+          { text: "滴酒不沾，时刻保持清醒", scores: { yuefei: 3, caocao: 1 } }
+        ]},
+        { scene: "跌倒之后", title: "遭遇重大失败，你会？", options: [
+          { text: "东山再起，我命由我不由天", scores: { wuzetian: 3, caocao: 1 } },
+          { text: "大哭一场，然后写首诗纪念", scores: { liqingzhao: 3, lindaiyu: 1 } },
+          { text: "吃顿好的，明天又是新的一天", scores: { sushi: 3, libai: 1 } },
+          { text: "复盘总结，绝不重蹈覆辙", scores: { zhugeliang: 3, yuefei: 1 } }
+        ]},
+        { scene: "权力欲望", title: "给你一个当领导的机会，你？", options: [
+          { text: "当仁不让，天生就是这块料", scores: { caocao: 3, wuzetian: 1 } },
+          { text: "可以，但我更喜欢当军师", scores: { zhugeliang: 3, wangzhaojun: 1 } },
+          { text: "不了不了，管人太累", scores: { taoyuanming: 3, lindaiyu: 1 } },
+          { text: "只要能为团队冲锋，我上", scores: { yuefei: 3, huamulan: 1 } }
+        ]},
+        { scene: "才华展示", title: "你的才华更偏向哪一种？", options: [
+          { text: "文采斐然，出口成章", scores: { liqingzhao: 3, libai: 1 } },
+          { text: "颜值气质，天生自带光环", scores: { yangyuhuan: 3, wangzhaojun: 1 } },
+          { text: "情商高，谁都喜欢跟你相处", scores: { wangzhaojun: 3, sushi: 1 } },
+          { text: "动手能力强，啥都能自己搞定", scores: { huamulan: 3, taoyuanming: 1 } }
+        ]},
+        { scene: "孤独感", title: "你享受独处吗？", options: [
+          { text: "享受，一个人就是一整个江湖", scores: { libai: 3, taoyuanming: 1 } },
+          { text: "偶尔，独处时灵感最多", scores: { lindaiyu: 3, liqingzhao: 1 } },
+          { text: "不太行，热闹才有安全感", scores: { yangyuhuan: 3, libai: 1 } },
+          { text: "独处是用来思考大事的", scores: { caocao: 3, zhugeliang: 1 } }
+        ]},
+        { scene: "爱情观", title: "你的爱情观是？", options: [
+          { text: "一生一世一双人", scores: { wangzhaojun: 3, lindaiyu: 1 } },
+          { text: "爱就轰轰烈烈，不爱就潇洒转身", scores: { liqingzhao: 3, huamulan: 1 } },
+          { text: "被宠爱就好，幸福感拉满", scores: { yangyuhuan: 3, wangzhaojun: 1 } },
+          { text: "事业未成，何以成家", scores: { yuefei: 3, huamulan: 1 } }
+        ]},
+        { scene: "朋友评价", title: "朋友最常说你？", options: [
+          { text: "你也太拼了，卷王本王", scores: { wuzetian: 3, yuefei: 1 } },
+          { text: "跟你在一起永远不无聊", scores: { sushi: 3, yangyuhuan: 1 } },
+          { text: "你心思太细腻了", scores: { lindaiyu: 3, wangzhaojun: 1 } },
+          { text: "你也太靠谱了，有你在就安心", scores: { huamulan: 3, zhugeliang: 1 } }
+        ]},
+        { scene: "人生信条", title: "选一句你的人生信条：", options: [
+          { text: "宁教我负天下人，休教天下人负我", scores: { caocao: 3, wuzetian: 1 } },
+          { text: "天生我材必有用，千金散尽还复来", scores: { libai: 3, sushi: 1 } },
+          { text: "精忠报国，无愧于心", scores: { yuefei: 3, huamulan: 1 } },
+          { text: "不为五斗米折腰", scores: { taoyuanming: 3, liqingzhao: 1 } }
+        ]}
+      ];
+      /*DATA-END*/
+
+      var STORAGE_KEY = "li-shi-ren-wu-unlocked";
+      var answers = [];
+      var current = 0;
+      var lastResult = null;
+      var galleryReturn = "screen-cover";
+
+      function $(id) { return document.getElementById(id); }
+      function figureById(id) {
+        for (var i = 0; i < FIGURES.length; i++) if (FIGURES[i].id === id) return FIGURES[i];
+        return null;
+      }
+      function loadUnlocked() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          var arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) { return []; }
+      }
+      function saveUnlocked(list) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+      }
+      function unlock(id) {
+        var list = loadUnlocked();
+        if (list.indexOf(id) === -1) { list.push(id); saveUnlocked(list); }
+        return list;
+      }
+
+      function show(screenId) {
+        ["screen-cover", "screen-quiz", "screen-result", "screen-gallery", "screen-detail"].forEach(function (id) {
+          var el = $(id);
+          if (id === screenId) {
+            el.hidden = false;
+            el.classList.remove("screen");
+            void el.offsetWidth;
+            el.classList.add("screen");
+          } else {
+            el.hidden = true;
+          }
+        });
+        window.scrollTo(0, 0);
+      }
+
+      var toastTimer = null;
+      function toast(msg) {
+        var t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+      }
+
+      /* ---------- cover ---------- */
+      function renderCover() {
+        $("cover-figures").innerHTML = FIGURES.map(function (f) {
+          return "<span>" + f.name + "</span>";
+        }).join("");
+        var n = loadUnlocked().length;
+        $("cover-unlocked").innerHTML = n > 0
+          ? '已解锁 <span class="cover-unlocked">' + n + " / 12</span> 位人物<br />"
+          : "";
+      }
+
+      /* ---------- quiz ---------- */
+      function startQuiz() {
+        answers = [];
+        current = 0;
+        renderQuestion();
+        show("screen-quiz");
+      }
+      function renderQuestion() {
+        var q = QUESTIONS[current];
+        $("q-num").textContent = String(current + 1);
+        $("q-scene").textContent = q.scene;
+        $("q-title").textContent = q.title;
+        $("progress-fill").style.width = (current / QUESTIONS.length * 100) + "%";
+        $("progress").setAttribute("aria-valuenow", String(current));
+        $("btn-back").disabled = current === 0;
+        var letters = ["A", "B", "C", "D"];
+        $("options").innerHTML = q.options.map(function (opt, i) {
+          var sel = answers[current] === i ? " selected" : "";
+          return '<button type="button" class="option' + sel + '" data-i="' + i + '">' +
+            '<span class="letter">' + letters[i] + "</span><span>" + opt.text + "</span></button>";
+        }).join("");
+        var btns = $("options").querySelectorAll(".option");
+        btns.forEach(function (btn) {
+          btn.addEventListener("click", function () { choose(parseInt(btn.getAttribute("data-i"), 10), btn); });
+        });
+      }
+      var advancing = false;
+      function choose(i, btn) {
+        if (advancing) return;
+        advancing = true;
+        answers[current] = i;
+        var btns = $("options").querySelectorAll(".option");
+        btns.forEach(function (b) { b.disabled = true; b.classList.remove("selected"); });
+        btn.classList.add("selected");
+        $("progress-fill").style.width = ((current + 1) / QUESTIONS.length * 100) + "%";
+        setTimeout(function () {
+          advancing = false;
+          if (current < QUESTIONS.length - 1) {
+            current++;
+            renderQuestion();
+          } else {
+            finishQuiz();
+          }
+        }, 320);
+      }
+
+      /* ---------- scoring ---------- */
+      function computeResult() {
+        var scores = {};
+        FIGURES.forEach(function (f) { scores[f.id] = 0; });
+        answers.forEach(function (choice, qi) {
+          var s = QUESTIONS[qi].options[choice].scores;
+          Object.keys(s).forEach(function (id) { scores[id] += s[id]; });
+        });
+        var best = null;
+        FIGURES.forEach(function (f) {
+          if (!best || scores[f.id] > scores[best.id]) best = f;
+        });
+        var maxPossible = 0;
+        QUESTIONS.forEach(function (q) {
+          var m = 0;
+          q.options.forEach(function (opt) { m = Math.max(m, opt.scores[best.id] || 0); });
+          maxPossible += m;
+        });
+        var match = Math.round(72 + 27 * (maxPossible ? scores[best.id] / maxPossible : 0));
+        match = Math.max(72, Math.min(99, match));
+        return { figure: best, match: match, score: scores[best.id] };
+      }
+
+      function cardHTML(fig, match) {
+        var matchHTML = match == null ? "" :
+          '<div class="match-row"><span class="match-label">匹配度</span>' +
+          '<span class="match-num">' + match + "<small>%</small></span></div>" +
+          '<div class="match-bar"><i style="width:' + match + '%"></i></div>';
+        return '<article class="card">' +
+          '<p class="card-era">' + fig.era + "</p>" +
+          '<h3 class="card-name">' + fig.name + "</h3>" +
+          '<p class="card-title">' + fig.title + "</p>" +
+          matchHTML +
+          '<div class="motif">' +
+            '<span class="tag tl">' + fig.labels[0] + "</span>" +
+            '<span class="tag tr">' + fig.labels[1] + "</span>" +
+            '<div class="motif-circle"><span class="glyph">' + fig.glyph + "</span></div>" +
+            '<span class="seal motif-seal">' + fig.name.charAt(0) + "</span>" +
+            '<span class="tag bl">' + fig.labels[2] + "</span>" +
+            '<span class="tag br">' + fig.labels[3] + "</span>" +
+          "</div>" +
+          '<p class="card-comment">「' + fig.comment + "」</p>" +
+          '<div class="card-rows">' +
+            '<div class="card-row"><span class="row-label">隐藏技能</span><span class="row-value">' + fig.skill + "</span></div>" +
+            '<div class="card-row"><span class="row-label">现代职业</span><span class="row-value">' + fig.job + "</span></div>" +
+            '<div class="card-row"><span class="row-label">善意提醒</span><span class="row-value">' + fig.roast + "</span></div>" +
+            '<div class="card-row"><span class="row-label">最佳拍档</span><span class="row-value">' + fig.partner + "（" + fig.partnerNote + "）</span></div>" +
+          "</div>" +
+          '<p class="card-foot">你 像 哪 个 历 史 人 物 · 趣 味 测 试</p>' +
+        "</article>";
+      }
+
+      function finishQuiz() {
+        lastResult = computeResult();
+        unlock(lastResult.figure.id);
+        $("result-card").innerHTML = cardHTML(lastResult.figure, lastResult.match);
+        $("copy-fallback").hidden = true;
+        show("screen-result");
+      }
+
+      /* ---------- copy ---------- */
+      function resultText() {
+        var f = lastResult.figure;
+        return "【你像哪个历史人物】我测出来是「" + f.name + " · " + f.title + "」，匹配度 " + lastResult.match + "%！\n" +
+          "特点：" + f.labels.join(" / ") + "\n" +
+          "点评：" + f.comment + "\n" +
+          "隐藏技能：" + f.skill + "\n" +
+          "适合的现代职业：" + f.job + "\n" +
+          "最佳拍档：" + f.partner + "（" + f.partnerNote + "）\n" +
+          "（趣味测试，仅供娱乐）";
+      }
+      function copyResult() {
+        if (!lastResult) return;
+        var text = resultText();
+        function fallback() {
+          var ta = $("copy-text");
+          ta.value = text;
+          $("copy-fallback").hidden = false;
+          ta.focus();
+          ta.select();
+          var ok = false;
+          try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+          toast(ok ? "已复制，去分享吧" : "长按下方文字即可复制");
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            toast("已复制，去分享吧");
+          }, fallback);
+        } else {
+          fallback();
+        }
+      }
+
+      /* ---------- gallery ---------- */
+      function renderGallery() {
+        var unlocked = loadUnlocked();
+        $("gallery-count").innerHTML = "已解锁 <b>" + unlocked.length + " / 12</b> 位 · 测出谁，就点亮谁";
+        $("gallery-grid").innerHTML = FIGURES.map(function (f) {
+          var isOpen = unlocked.indexOf(f.id) !== -1;
+          if (isOpen) {
+            return '<button type="button" class="g-cell unlocked" data-id="' + f.id + '">' +
+              '<span class="g-glyph">' + f.glyph + "</span>" +
+              '<div class="g-name">' + f.name + "</div>" +
+              '<div class="g-title">' + f.title + "</div></button>";
+          }
+          return '<div class="g-cell locked" aria-label="未解锁">' +
+            '<span class="g-glyph">？</span>' +
+            '<div class="g-name">？？？</div>' +
+            '<div class="g-title">未解锁</div></div>';
+        }).join("");
+        $("gallery-grid").querySelectorAll(".g-cell.unlocked").forEach(function (cell) {
+          cell.addEventListener("click", function () {
+            var fig = figureById(cell.getAttribute("data-id"));
+            if (!fig) return;
+            $("detail-card").innerHTML = cardHTML(fig, null);
+            show("screen-detail");
+          });
+        });
+      }
+      function openGallery(from) {
+        galleryReturn = from;
+        renderGallery();
+        show("screen-gallery");
+      }
+
+      /* ---------- wire up ---------- */
+      $("btn-start").addEventListener("click", startQuiz);
+      $("btn-retry").addEventListener("click", startQuiz);
+      $("btn-back").addEventListener("click", function () {
+        if (current > 0 && !advancing) { current--; renderQuestion(); }
+      });
+      $("btn-copy").addEventListener("click", copyResult);
+      $("btn-gallery").addEventListener("click", function () { openGallery("screen-cover"); });
+      $("btn-result-gallery").addEventListener("click", function () { openGallery("screen-result"); });
+      $("btn-gallery-back").addEventListener("click", function () {
+        renderCover();
+        show(galleryReturn);
+      });
+      $("btn-detail-back").addEventListener("click", function () { openGallery(galleryReturn); });
+
+      renderCover();
+    </script>
+  </body>
+</html>
